@@ -27,5 +27,7 @@ tasks.register('dist', JavaExec) {
             from 'webapp'
             into dist
         }
-    }
-}
+                copy {
+            from 'war/assets'
+            into dist.get().dir('assets')
+        }
