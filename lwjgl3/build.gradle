@@ -1,0 +1,16 @@
+apply plugin: 'application'
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:1.13.1"
+    implementation "com.badlogicgames.gdx:gdx-platform:1.13.1:natives-desktop"
+}
+
+sourceSets.main.resources.srcDirs += rootProject.file('assets')
+
+application { mainClass = 'game.Launcher' }
+
+run {
+    workingDir = rootProject.file('assets')
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) jvmArgs '-XstartOnFirstThread'
+}
