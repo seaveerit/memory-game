@@ -1,0 +1,31 @@
+configurations { gwtCompiler }
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-gwt:1.13.1"
+
+    gwtCompiler "com.badlogicgames.gdx:gdx:1.13.1"
+    gwtCompiler "com.badlogicgames.gdx:gdx:1.13.1:sources"
+    gwtCompiler "com.badlogicgames.gdx:gdx-backend-gwt:1.13.1"
+    gwtCompiler "com.badlogicgames.gdx:gdx-backend-gwt:1.13.1:sources"
+    gwtCompiler "org.gwtproject:gwt-user:2.11.0"
+    gwtCompiler "org.gwtproject:gwt-dev:2.11.0"
+    gwtCompiler "com.google.jsinterop:jsinterop-annotations:2.0.2:sources"
+}
+
+def dist = layout.buildDirectory.dir('dist')
+
+tasks.register('dist', JavaExec) {
+    doFirst { delete dist }
+    workingDir = projectDir
+    mainClass = 'com.google.gwt.dev.Compiler'
+    classpath = files('src/main/java', rootProject.file('core/src/main/java')) + configurations.gwtCompiler
+    maxHeapSize = '1g'
+    args '-war', dist.get().asFile.path, '-sourceLevel', '11', 'game.Html'
+    doLast {
+        copy {
+            from 'webapp'
+            into dist
+        }
+    }
+}

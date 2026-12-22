@@ -8,7 +8,7 @@
 - Windows: `.\gradlew.bat lwjgl3:run`
 - macOS / Linux: `./gradlew lwjgl3:run`
 
-รองรับเฉพาะเดสก์ท็อป
+เล่นบนเว็บ: https://seaveerit.github.io/memory-game/
 
 ## เครดิต
 - อีโมจิ: Twemoji (CC-BY 4.0) https://github.com/jdecked/twemoji

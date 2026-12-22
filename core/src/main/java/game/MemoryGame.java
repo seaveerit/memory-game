@@ -10,8 +10,11 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.graphics.Color;
 
 public class MemoryGame extends ApplicationAdapter {
     private static final float W = 440, H = 768;
@@ -33,7 +36,7 @@ public class MemoryGame extends ApplicationAdapter {
 
     private SpriteBatch batch;
     private FitViewport viewport;
-    private Art art;
+    private final Map<String, Texture> ui = new HashMap<>();
     private Preferences prefs;
     private final Texture[] faces = new Texture[EMOJIS.length];
     private Texture joker, party;
@@ -49,7 +52,6 @@ public class MemoryGame extends ApplicationAdapter {
     public void create() {
         batch = new SpriteBatch();
         viewport = new FitViewport(W, H);
-        art = new Art();
         prefs = Gdx.app.getPreferences("memory-game");
         for (int i = 0; i < EMOJIS.length; i++) faces[i] = emoji(EMOJIS[i]);
         joker = emoji("1f0cf");
@@ -75,7 +77,12 @@ public class MemoryGame extends ApplicationAdapter {
             deck.add(i);
             deck.add(i);
         }
-        Collections.shuffle(deck);
+        for (int i = deck.size() - 1; i > 0; i--) {   // Fisher-Yates (เว็บไม่มี Collections.shuffle)
+            int j = MathUtils.random(i);
+            int t = deck.get(i);
+            deck.set(i, deck.get(j));
+            deck.set(j, t);
+        }
 
         float gap = 10;
         float size = (float) Math.floor(Math.min((408 - gap * (cols - 1)) / cols, (500 - gap * (rows - 1)) / rows));
@@ -149,39 +156,39 @@ public class MemoryGame extends ApplicationAdapter {
         }
 
         ScreenUtils.clear(((BG >> 16) & 255) / 255f, ((BG >> 8) & 255) / 255f, (BG & 255) / 255f, 1);
-        art.trim();
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
 
         draw(joker, 70, 28, 30, 30);
-        label("เกมเปิดไพ่จับคู่", W / 2 + 18, 43, 24, true, DARK);
+        line(W / 2 + 18, 43, DARK, "title");
 
         int best = prefs.getInteger("best-" + level, 0);
-        label("ครั้งที่เปิด: " + moves, 80, 86, 16, false, PURPLE);
-        label("เวลา: " + (int) elapsed + " วิ", W / 2, 86, 16, false, PURPLE);
-        label("สถิติ: " + (best == 0 ? "-" : best + " ครั้ง"), 360, 86, 16, false, PURPLE);
+        line(80, 86, PURPLE, "moves", num("n", moves));
+        line(W / 2, 86, PURPLE, "time", num("n", (int) elapsed), "sec");
+        if (best == 0) line(360, 86, PURPLE, "best", "dash");
+        else line(360, 86, PURPLE, "best", num("n", best), "times");
 
         for (Card c : cards) drawCard(c);
 
         if (won) {
-            draw(art.box(408, 44, 12, GREEN, GREEN, -1), 16, 620, 408, 44);
+            draw(tex("winbox"), 16, 620, 408, 44);
             draw(party, 24, 630, 24, 24);
-            label("เก่งมาก! ใช้ " + moves + " ครั้ง " + (int) elapsed + " วินาที"
-                    + (newBest ? " (สถิติใหม่!)" : ""), W / 2 + 14, 642, 15, true, DARK);
+            line(W / 2 + 14, 642, DARK, "win", num("w", moves), "wtimes",
+                    num("w", (int) elapsed), "wsec", newBest ? "record" : "");
         }
 
         int chosen = -1;
-        for (int i = 0; i < LEVEL_NAMES.length; i++) {
+        String[] keys = {"easy", "normal", "hard"};
+        for (int i = 0; i < keys.length; i++) {
             float x = 80 + i * 96;
             boolean on = i == level;
-            int fill = on ? DARK : BG;
-            draw(art.box(88, 40, 20, fill, fill, on ? DARK : LIGHT), x, 674, 88, 40);
-            label(LEVEL_NAMES[i], x + 44, 694, 16, false, on ? WHITE : DARK);
+            draw(tex(on ? "levelon" : "level"), x, 674, 88, 40);
+            line(x + 44, 694, on ? WHITE : DARK, keys[i]);
             if (hit(tx, ty, x, 674, 88, 40)) chosen = i;
         }
-        draw(art.box(120, 40, 20, BUTTON, BUTTON, -1), 160, 722, 120, 40);
-        label("เริ่มใหม่", W / 2, 742, 16, false, WHITE);
+        draw(tex("button"), 160, 722, 120, 40);
+        line(W / 2, 742, WHITE, "restart");
         batch.end();
 
         if (chosen >= 0) {
@@ -195,13 +202,11 @@ public class MemoryGame extends ApplicationAdapter {
     private void drawCard(Card c) {
         float width = c.size * Math.abs(1 - 2 * c.flip);   // จำลองการพลิกด้วยการบีบความกว้าง
         float x = c.x + (c.size - width) / 2;
-        int s = (int) c.size;
         if (c.flip < 0.5f) {
-            draw(art.box(s, s, 12, 0x7c3aed, LIGHT, -1), x, c.y, width, c.size);
-            if (c.flip == 0) label("?", c.x + c.size / 2, c.y + c.size / 2, 26, true, WHITE);
+            draw(tex("back"), x, c.y, width, c.size);
+            if (c.flip == 0) line(c.x + c.size / 2, c.y + c.size / 2, WHITE, "q");
         } else {
-            int fill = c.done ? GREEN : WHITE;
-            draw(art.box(s, s, 12, fill, fill, LIGHT), x, c.y, width, c.size);
+            draw(tex(c.done ? "done" : "front"), x, c.y, width, c.size);
             float icon = c.size * 0.6f, iw = icon * width / c.size;
             draw(faces[c.emoji], c.x + (c.size - iw) / 2, c.y + (c.size - icon) / 2, iw, icon);
         }
@@ -211,10 +216,39 @@ public class MemoryGame extends ApplicationAdapter {
         batch.draw(t, x, H - top - h, w, h);
     }
 
-    private void label(String s, float cx, float cy, int size, boolean bold, int color) {
-        Texture t = art.text(s, size, bold, color);
-        float w = t.getWidth() / (float) Art.SCALE, h = t.getHeight() / (float) Art.SCALE;
-        draw(t, cx - w / 2, cy - h / 2, w, h);
+    private Texture tex(String name) {
+        Texture t = ui.get(name);
+        if (t == null) {
+            t = new Texture(Gdx.files.internal("ui/" + name + ".png"));
+            t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            ui.put(name, t);
+        }
+        return t;
+    }
+
+    /** แปลงตัวเลขเป็นชื่อรูปทีละหลัก คั่นด้วยช่องว่าง */
+    private static String num(String prefix, int value) {
+        String digits = String.valueOf(value), out = "";
+        for (int i = 0; i < digits.length(); i++) out += prefix + digits.charAt(i) + " ";
+        return out;
+    }
+
+    /** วางรูปข้อความต่อกันให้อยู่กึ่งกลางที่ (cx, cy) */
+    private void line(float cx, float cy, int rgb, String... parts) {
+        String joined = "";
+        for (String p : parts) joined += p + " ";
+        String[] names = joined.trim().split(" +");
+        float width = 0;
+        for (String n : names) width += tex(n).getWidth() / 2f;
+        float x = cx - width / 2;
+        Color color = new Color((rgb << 8) | 255);
+        batch.setColor(color);
+        for (String n : names) {
+            Texture t = tex(n);
+            draw(t, x, cy - t.getHeight() / 4f, t.getWidth() / 2f, t.getHeight() / 2f);
+            x += t.getWidth() / 2f;
+        }
+        batch.setColor(Color.WHITE);
     }
 
     private static boolean hit(float px, float py, float x, float y, float w, float h) {
@@ -231,7 +265,7 @@ public class MemoryGame extends ApplicationAdapter {
         for (Texture t : faces) t.dispose();
         joker.dispose();
         party.dispose();
-        art.dispose();
+        for (Texture t : ui.values()) t.dispose();
         batch.dispose();
     }
 }

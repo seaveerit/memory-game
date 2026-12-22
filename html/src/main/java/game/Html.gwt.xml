@@ -1,0 +1,7 @@
+<module rename-to="html">
+    <inherits name="com.badlogic.gdx.backends.gdx_backends_gwt"/>
+    <inherits name="game.Core"/>
+    <entry-point class="game.html.HtmlLauncher"/>
+    <set-configuration-property name="gdx.assetpath" value="../assets"/>
+    <set-property name="user.agent" value="gecko1_8,safari"/>
+</module>

@@ -1,2 +1,3 @@
 rootProject.name = 'memory-game'
 include 'core', 'lwjgl3'
+include 'html'
