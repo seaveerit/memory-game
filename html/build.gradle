@@ -23,11 +23,14 @@ tasks.register('dist', JavaExec) {
     maxHeapSize = '1g'
     args '-war', dist.get().asFile.path, '-sourceLevel', '11', 'game.Html'
     doLast {
+      doLast {
         copy {
             from 'webapp'
             into dist
         }
-                copy {
+        copy {
             from 'war/assets'
             into dist.get().dir('assets')
         }
+    }
+}
