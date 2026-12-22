@@ -22,7 +22,6 @@ tasks.register('dist', JavaExec) {
     classpath = files('src/main/java', rootProject.file('core/src/main/java')) + configurations.gwtCompiler
     maxHeapSize = '1g'
     args '-war', dist.get().asFile.path, '-sourceLevel', '11', 'game.Html'
-    doLast {
       doLast {
         copy {
             from 'webapp'
